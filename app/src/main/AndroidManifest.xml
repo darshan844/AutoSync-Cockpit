@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        CRITICAL: This tag tells Google Play this is an Android Automotive app.
+        Without it your app won't appear on AAOS devices.
+    -->
+    <uses-feature
+        android:name="android.hardware.type.automotive"
+        android:required="true" />
+
+    <!-- ── Vehicle property permissions ─────────────────────────── -->
+    <!-- Speed, RPM, gear position -->
+    <uses-permission android:name="android.car.permission.CAR_SPEED" />
+    <uses-permission android:name="android.car.permission.CAR_POWERTRAIN" />
+    <!-- Battery / EV state -->
+    <uses-permission android:name="android.car.permission.CAR_ENERGY" />
+    <uses-permission android:name="android.car.permission.CAR_ENERGY_PORTS" />
+    <!-- Vehicle info (make, model, year) -->
+    <uses-permission android:name="android.car.permission.CAR_INFO" />
+    <!-- HVAC read + write -->
+    <uses-permission android:name="android.car.permission.CONTROL_CAR_CLIMATE" />
+    <!-- Instrument cluster control -->
+    <uses-permission android:name="android.car.permission.CAR_INSTRUMENT_CLUSTER_CONTROL" />
+    <!-- Occupant zone display access -->
+    <uses-permission android:name="android.car.permission.MANAGE_OCCUPANT_ZONE" />
+    <!-- Multi-display comms (Day 3) -->
+    <uses-permission android:name="android.car.permission.MANAGE_REMOTE_DEVICE" />
+    <uses-permission android:name="android.car.permission.MANAGE_OCCUPANT_CONNECTION" />
+
+    <application
+        android:name=".CockpitApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="AutoSync Cockpit"
+        android:theme="@style/Theme.Cockpit"
+        android:supportsRtl="true">
+
+        <!-- ── Main IVI Activity (center head unit display) ────── -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            ── Instrument Cluster Service ──────────────────────────
+            Extends ClusterRenderingService. Declared as singleUser
+            so only one instance runs per device (required by AAOS).
+            The permission binding ensures only CarService can bind.
+        -->
+        <service
+            android:name=".service.CockpitClusterService"
+            android:singleUser="true"
+            android:exported="true"
+            android:permission="android.car.permission.BIND_INSTRUMENT_CLUSTER_RENDERER_SERVICE">
+            <intent-filter>
+                <action android:name="android.car.cluster.ClusterRenderingService" />
+            </intent-filter>
+        </service>
+
+        <!--
+            ── Cluster Activity ────────────────────────────────────
+            Launched INTO the cluster display by CockpitClusterService.
+            The NAVIGATION category lets Google Maps / nav apps render
+            turn-by-turn directions here.
+        -->
+        <activity
+            android:name=".ui.cluster.ClusterActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Cockpit.Cluster"
+            android:screenOrientation="landscape">
+            <intent-filter>
+                <category android:name="android.car.cluster.NAVIGATION" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            ── Passenger Activity ──────────────────────────────────
+            Launched via Presentation API onto the secondary display.
+            NOT exported — only launched by MainActivity.
+        -->
+        <activity
+            android:name=".ui.passenger.PassengerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Cockpit"
+            android:screenOrientation="landscape" />
+
+    </application>
+</manifest>
